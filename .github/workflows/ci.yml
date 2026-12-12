@@ -71,7 +71,7 @@ jobs:
         run: |
           cp .env.example .env
           sed -i "s/ЗАМЕНИТЕ_НА_СВОЙ_ПАРОЛЬ/ci_$(openssl rand -hex 8)/" .env
-          IMAGE_TAG=${GITHUB_SHA::7} docker compose up -d --wait
+          IMAGE_TAG=${GITHUB_SHA::7} docker compose up -d --build --wait
 
       - name: Дымовой тест через nginx
         run: ./scripts/smoke_test.sh
