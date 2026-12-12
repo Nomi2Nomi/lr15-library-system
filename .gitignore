@@ -1,0 +1,17 @@
+# Секреты
+.env
+*.env
+!.env.example
+
+# Резервные копии базы (хранятся вне репозитория)
+backups/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+test-report.xml
+
+.DS_Store
+.deploy_history
