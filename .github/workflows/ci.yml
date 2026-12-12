@@ -1,0 +1,88 @@
+# Библиотечная система — конвейер CI/CD.
+# Checkout → Dependencies → Linting → Pytest → Docker Build (+ дымовой тест всей системы)
+name: CI/CD
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Lint и тесты
+    runs-on: ubuntu-latest
+
+    # PostgreSQL для тестов: GitHub поднимает контейнер и ждёт healthcheck
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: library_test
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci_password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci -d library_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Dependencies
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+
+      - name: Linting
+        run: ruff check app tests
+
+      - name: Pytest
+        env:
+          DATABASE_URL: postgresql://ci:ci_password@localhost:5432/library_test
+        run: python -m pytest --junitxml=test-report.xml
+
+      - name: Отчёт о тестах
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: test-report.xml
+
+  build:
+    name: Docker Build и дымовой тест
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Docker Build
+        run: docker build --build-arg APP_VERSION=${GITHUB_SHA::7} -t library-backend:${GITHUB_SHA::7} .
+
+      - name: Проверка, что образ работает не от root
+        run: test "$(docker run --rm library-backend:${GITHUB_SHA::7} id -un)" = "appuser"
+
+      - name: Запуск всей системы
+        run: |
+          cp .env.example .env
+          sed -i "s/ЗАМЕНИТЕ_НА_СВОЙ_ПАРОЛЬ/ci_$(openssl rand -hex 8)/" .env
+          IMAGE_TAG=${GITHUB_SHA::7} docker compose up -d --build --wait
+
+      - name: Дымовой тест через nginx
+        run: ./scripts/smoke_test.sh
+
+      - name: Резервное копирование и восстановление
+        run: ./scripts/backup.sh && ./scripts/restore.sh && ./scripts/verify_restore.sh
+
+      - name: Журналы
+        if: always()
+        run: docker compose logs --tail 40
+
+      - name: Остановка
+        if: always()
+        run: docker compose down -v

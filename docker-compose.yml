@@ -1,0 +1,79 @@
+# Библиотечная система: nginx (frontend + обратный прокси), backend API, PostgreSQL
+name: library
+
+services:
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+    image: library-nginx:${IMAGE_TAG:-latest}
+    container_name: library-nginx
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8095}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    mem_limit: 64m
+    networks:
+      - frontend
+      - backend
+
+  backend:
+    build:
+      context: .
+      args:
+        APP_VERSION: ${IMAGE_TAG:-latest}
+    image: library-backend:${IMAGE_TAG:-latest}
+    container_name: library-backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}
+      SEED_DATA: "${SEED_DATA:-1}"
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
+    networks:
+      - backend
+
+  db:
+    image: postgres:16-alpine
+    container_name: library-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - library_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    networks:
+      - backend
+
+volumes:
+  library_data:
+
+networks:
+  frontend:
+  backend:
+    internal: true

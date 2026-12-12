@@ -1,0 +1,12 @@
+.git
+.github
+.env
+backups
+docs
+tests
+frontend
+nginx
+scripts
+**/__pycache__
+.pytest_cache
+.ruff_cache

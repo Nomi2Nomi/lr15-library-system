@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Библиотечная система</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Библиотечная система</h1>
+  <div id="status" class="status">проверка…</div>
+</header>
+<main>
+  <section class="cards" id="stats"></section>
+
+  <section>
+    <h2>Каталог</h2>
+    <input id="q" placeholder="Поиск по названию или автору">
+    <table id="books"><thead><tr><th>Название</th><th>Автор</th><th>Год</th><th>ISBN</th><th>Свободно</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section class="two">
+    <div>
+      <h2>Выдать книгу</h2>
+      <form id="issue">
+        <select id="book_id" required></select>
+        <select id="reader_id" required></select>
+        <input id="days" type="number" min="1" max="60" value="14"> дней
+        <button>Выдать</button>
+      </form>
+      <p id="msg"></p>
+    </div>
+    <div>
+      <h2>Читатели</h2>
+      <table id="readers"><thead><tr><th>Билет</th><th>ФИО</th><th>На руках</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Книги на руках</h2>
+    <table id="loans"><thead><tr><th>№</th><th>Книга</th><th>Читатель</th><th>Выдана</th><th>Вернуть до</th><th></th></tr></thead><tbody></tbody></table>
+  </section>
+</main>
+<footer id="version"></footer>
+<script src="app.js"></script>
+</body>
+</html>
