@@ -16,7 +16,7 @@ from datetime import date, timedelta
 import psycopg
 
 MAX_ACTIVE_LOANS = 3
-DEFAULT_LOAN_DAYS = 14
+DEFAULT_LOAN_DAYS = 0   # ошибка: срок выдачи по умолчанию вне допустимого диапазона
 MAX_LOAN_DAYS = 60
 
 
