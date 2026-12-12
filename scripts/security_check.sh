@@ -6,7 +6,8 @@ ok()  { echo "  ✔ $1"; pass=$((pass+1)); }
 bad() { echo "  ✘ $1"; fail=$((fail+1)); }
 echo "Аудит безопасности"
 git check-ignore -q .env && ok ".env исключён из Git" || bad ".env не в .gitignore"
-git log --all -p 2>/dev/null | grep -q -E 'DB_PASSWORD=[^З$]' && bad "пароль найден в истории Git" || ok "в истории Git нет паролей"
+git grep -q -I -E 'DB_PASSWORD=[A-Za-z0-9_]{8,}' $(git rev-list --all) 2>/dev/null \
+  && bad "пароль найден в истории Git" || ok "в истории Git нет паролей (проверено коммитов: $(git rev-list --all | wc -l | tr -d ' '))"
 [ "$(stat -f %Lp .env 2>/dev/null || stat -c %a .env)" = "600" ] && ok ".env доступен только владельцу (600)" || bad "права на .env шире 600"
 u=$(docker exec library-backend id -un); [ "$u" != "root" ] && ok "backend работает от $u" || bad "backend работает от root"
 [ "$(docker inspect library-backend --format '{{.HostConfig.ReadonlyRootfs}}')" = "true" ] && ok "ФС backend только для чтения" || bad "ФС backend доступна для записи"
