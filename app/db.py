@@ -32,9 +32,14 @@ def init_schema(conn: psycopg.Connection, seed: bool = False) -> None:
     """Создаёт таблицы (идемпотентно). При seed=True добавляет демо-данные в пустую базу."""
     here = os.path.dirname(__file__)
     files = ["schema.sql"] + (["seed.sql"] if seed else [])
-    for name in files:
-        with open(os.path.join(here, name), encoding="utf-8") as f:
-            conn.execute(f.read())
+    # Несколько процессов uvicorn стартуют одновременно. Без блокировки два
+    # CREATE TABLE IF NOT EXISTS конкурируют и один падает с UniqueViolation.
+    # Advisory lock выстраивает инициализацию в очередь.
+    with conn.transaction():
+        conn.execute("SELECT pg_advisory_xact_lock(15001)")
+        for name in files:
+            with open(os.path.join(here, name), encoding="utf-8") as f:
+                conn.execute(f.read())
 
 
 def make_pool() -> ConnectionPool:
